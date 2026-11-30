@@ -38,3 +38,12 @@ export const fileSize = (n) => {
 };
 
 export const apiError = (err, fallback = "Something went wrong") => err?.response?.data?.message || err?.message || fallback;
+
+/** A short line for the chat list (same as the server's). */
+export const previewOf = (m) => {
+    if (!m) return null;
+    if (m.deleted) return "Message deleted";
+    if (m.kind === "image") return `📷 ${m.body?.trim() || "Photo"}`;
+    if (m.kind === "file") return `📎 ${m.body?.trim() || m.file?.name || "File"}`;
+    return String(m.body ?? "").replace(/\s+/g, " ").slice(0, 140);
+};

@@ -29,7 +29,7 @@ import { CHAT_READ_EVENT, useChatSocket } from "@/lib/chatSocket";
 import { CrmModal } from "@/components/crm/crmShared";
 import { cn } from "@/lib/utils";
 import { Avatar, PeoplePicker } from "./chatParts";
-import { ROLE_LABEL, apiError, dayLabel, fileSize, shortTime } from "@/lib/chat";
+import { ROLE_LABEL, apiError, dayLabel, fileSize, previewOf, shortTime } from "@/lib/chat";
 
 const btn = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-ui font-semibold transition-colors disabled:opacity-50";
 const primary = `${btn} bg-action text-white hover:opacity-90`;
@@ -78,37 +78,60 @@ export default function TeamChat({ base }) {
         if (tab === "find") loadDiscover();
     }, [tab, loadDiscover]);
 
-    // Live: refresh the list (debounced) when anything changes
+    // Live: update the list in place from the event (no extra requests).
+    // Only rare changes (added to / removed from a chat, reconnect) reload it.
     useEffect(() => {
         if (!socket) return undefined;
         let t = null;
-        const soon = () => {
+        const reload = () => {
             clearTimeout(t);
-            t = setTimeout(loadRooms, 300);
+            t = setTimeout(loadRooms, 1000);
         };
+        const onMessage = (m) =>
+            setRooms((list) => {
+                if (!list) return list;
+                const room = list.find((r) => r.id === m.room_id);
+                if (!room) {
+                    reload(); // a chat I was just added to
+                    return list;
+                }
+                const counts = m.kind !== "system" && m.user?.id !== me?.id && m.room_id !== roomId;
+                const updated = {
+                    ...room,
+                    unread: (room.unread ?? 0) + (counts ? 1 : 0),
+                    last_message: { id: m.id, text: previewOf(m), kind: m.kind, user_id: m.user?.id ?? null, user_name: m.user?.name ?? null, created_at: m.created_at },
+                    last_message_at: m.created_at,
+                };
+                return [updated, ...list.filter((r) => r.id !== m.room_id)];
+            });
+        const onUpdated = (m) =>
+            setRooms((list) =>
+                list?.map((r) => (r.id === m.room_id && r.last_message?.id === m.id ? { ...r, last_message: { ...r.last_message, text: previewOf(m) } } : r)) ?? list
+            );
+        const onRead = ({ room_id: id }) => setRooms((list) => list?.map((r) => (r.id === id ? { ...r, unread: 0 } : r)) ?? list);
         const removed = ({ room_id: id }) => {
             if (id === roomId) {
                 toast("You're no longer in that chat");
                 navigate(base, { replace: true });
             }
-            soon();
+            setRooms((list) => list?.filter((r) => r.id !== id) ?? list);
         };
-        socket.on("chat:message", soon);
-        socket.on("chat:message_updated", soon);
-        socket.on("chat:room", soon);
-        socket.on("chat:read", soon);
+        socket.on("chat:message", onMessage);
+        socket.on("chat:message_updated", onUpdated);
+        socket.on("chat:room", reload);
+        socket.on("chat:read", onRead);
         socket.on("chat:room_removed", removed);
-        socket.on("connect", soon);
+        socket.on("connect", reload);
         return () => {
             clearTimeout(t);
-            socket.off("chat:message", soon);
-            socket.off("chat:message_updated", soon);
-            socket.off("chat:room", soon);
-            socket.off("chat:read", soon);
+            socket.off("chat:message", onMessage);
+            socket.off("chat:message_updated", onUpdated);
+            socket.off("chat:room", reload);
+            socket.off("chat:read", onRead);
             socket.off("chat:room_removed", removed);
-            socket.off("connect", soon);
+            socket.off("connect", reload);
         };
-    }, [socket, loadRooms, roomId, base, navigate]);
+    }, [socket, loadRooms, roomId, base, navigate, me?.id]);
 
     const open = (id) => navigate(`${base}/${id}`);
     const shown = useMemo(() => {
@@ -464,13 +487,22 @@ function Conversation({ roomId, me, socket, onBack, onChanged, onRead, onLeft })
         setNewBelow(false);
     };
 
+    // Mark read at most every 2 s (a busy group would otherwise send one per message)
+    const readTimer = useRef(null);
+    const lastRead = useRef(0);
     const markRead = useCallback(() => {
-        if (document.hidden) return;
-        chatService
-            .read(roomId)
-            .then(() => onRead(roomId))
-            .catch(() => {});
+        if (document.hidden || readTimer.current) return;
+        const wait = Math.max(0, lastRead.current + 2000 - Date.now());
+        readTimer.current = setTimeout(() => {
+            readTimer.current = null;
+            lastRead.current = Date.now();
+            chatService
+                .read(roomId)
+                .then(() => onRead(roomId))
+                .catch(() => {});
+        }, wait);
     }, [roomId, onRead]);
+    useEffect(() => () => clearTimeout(readTimer.current), []);
 
     // First load
     useEffect(() => {
@@ -619,7 +651,6 @@ function Conversation({ roomId, me, socket, onBack, onChanged, onRead, onLeft })
                 const i = without.findIndex((x) => x.client_id === clientId);
                 return i >= 0 ? without.map((x, j) => (j === i ? m : x)) : [...without, m];
             });
-            onChanged();
         } catch (err) {
             setMessages((list) => list.map((x) => (x.client_id === clientId ? { ...x, pending: false, failed: apiError(err, "Not sent") } : x)));
         }
