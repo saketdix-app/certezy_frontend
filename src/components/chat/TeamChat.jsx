@@ -108,7 +108,8 @@ export default function TeamChat({ base }) {
             setRooms((list) =>
                 list?.map((r) => (r.id === m.room_id && r.last_message?.id === m.id ? { ...r, last_message: { ...r.last_message, text: previewOf(m) } } : r)) ?? list
             );
-        const onRead = ({ room_id: id }) => setRooms((list) => list?.map((r) => (r.id === id ? { ...r, unread: 0 } : r)) ?? list);
+        const onRead = ({ room_id: id }) =>
+            setRooms((list) => (list?.some((r) => r.id === id && r.unread) ? list.map((r) => (r.id === id ? { ...r, unread: 0 } : r)) : list));
         const removed = ({ room_id: id }) => {
             if (id === roomId) {
                 toast("You're no longer in that chat");
@@ -139,10 +140,17 @@ export default function TeamChat({ base }) {
         return (rooms ?? []).filter((r) => !s || r.name?.toLowerCase().includes(s));
     }, [rooms, q]);
 
+    // Callbacks for the open chat must stay the same between renders: the chat
+    // reloads when they change (a new function each render made it reload forever).
     const markedRead = useCallback((id) => {
-        setRooms((list) => list?.map((r) => (r.id === id ? { ...r, unread: 0 } : r)) ?? list);
+        // Only change the list (and re-render) when the count actually changes
+        setRooms((list) => (list?.some((r) => r.id === id && r.unread) ? list.map((r) => (r.id === id ? { ...r, unread: 0 } : r)) : list));
         window.dispatchEvent(new Event(CHAT_READ_EVENT));
     }, []);
+    const leaveOpenChat = useCallback(() => {
+        loadRooms();
+        navigate(base, { replace: true });
+    }, [loadRooms, navigate, base]);
 
     return (
         <div className="flex h-[calc(100dvh-150px)] min-h-[480px] overflow-hidden rounded-2xl border border-slate-200 bg-surface">
@@ -306,10 +314,7 @@ export default function TeamChat({ base }) {
                         onBack={() => navigate(base)}
                         onChanged={loadRooms}
                         onRead={markedRead}
-                        onLeft={() => {
-                            loadRooms();
-                            navigate(base, { replace: true });
-                        }}
+                        onLeft={leaveOpenChat}
                     />
                 ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-8 text-center">
