@@ -90,13 +90,14 @@ export function useChatUnread(enabled = true) {
                 .unread()
                 .then(({ data }) => alive && setCount(Number(data?.data?.unread ?? 0)))
                 .catch(() => {});
+        // Wait for a burst of messages to settle: one request, not one per message
         const soon = () => {
             clearTimeout(t);
-            t = setTimeout(load, 400);
+            t = setTimeout(load, 2500);
         };
         load();
         const poll = setInterval(load, 60 * 1000);
-        window.addEventListener("focus", load);
+        window.addEventListener("focus", soon);
         window.addEventListener(CHAT_READ_EVENT, soon);
         sock?.on("chat:message", soon);
         sock?.on("chat:read", soon);
@@ -107,7 +108,7 @@ export function useChatUnread(enabled = true) {
             alive = false;
             clearTimeout(t);
             clearInterval(poll);
-            window.removeEventListener("focus", load);
+            window.removeEventListener("focus", soon);
             window.removeEventListener(CHAT_READ_EVENT, soon);
             sock?.off("chat:message", soon);
             sock?.off("chat:read", soon);
