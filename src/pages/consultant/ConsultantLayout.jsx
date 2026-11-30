@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { Award, BarChart3, BookOpenCheck, CalendarClock, LayoutDashboard, LogOut, MoreHorizontal, Percent, TrendingUp, Users } from "lucide-react";
+import { Award, BarChart3, BookOpenCheck, CalendarClock, LayoutDashboard, LogOut, MessagesSquare, MoreHorizontal, Percent, TrendingUp, Users } from "lucide-react";
 
 import Logo from "@/components/shared/Logo";
 import NotificationsMenu from "@/components/shared/NotificationsMenu";
@@ -11,6 +11,7 @@ import { useNewUi } from "@/lib/uiVersion";
 import { usePortalTheme } from "@/lib/portalTheme";
 import { logoutUser, selectUser } from "@/features/auth/authSlice";
 import { useNewLeads } from "@/lib/newLeads";
+import { useChatUnread } from "@/lib/chatSocket";
 import { CountBadge } from "@/components/crm/RedDot";
 import { cn } from "@/lib/utils";
 
@@ -24,11 +25,13 @@ const NAV = [
     { to: "/consultant/discount-links", label: "Discount Links", icon: Percent },
     { to: "/consultant/course-assignments", label: "Course Assignments", icon: BookOpenCheck },
     { to: "/consultant/certificates", label: "Certificates", icon: Award },
+    { to: "/consultant/chat", label: "Team Chat", icon: MessagesSquare },
 ];
 // Exam Coordinators: only the students assigned to them for the exam
 const EXAM_NAV = [
     { to: "/consultant", label: "Overview", icon: LayoutDashboard, end: true },
     { to: "/consultant/leads", label: "Exam Students", icon: Users },
+    { to: "/consultant/chat", label: "Team Chat", icon: MessagesSquare },
 ];
 
 /**
@@ -46,7 +49,13 @@ export default function ConsultantLayout() {
     const NAV_ITEMS = (isCoordinator ? EXAM_NAV : NAV).filter((n) => newUi || !n.newUi);
     // New leads assigned to me that I haven't opened: red dot on the tab and on "My Leads"
     const newLeads = useNewLeads(!isCoordinator);
-    const dotFor = (to) => (to === "/consultant/leads" ? <CountBadge count={newLeads} label={`${newLeads} new leads assigned to you`} className="ml-auto" /> : null);
+    const chatUnread = useChatUnread(Boolean(user));
+    const dotFor = (to) =>
+        to === "/consultant/leads" ? (
+            <CountBadge count={newLeads} label={`${newLeads} new leads assigned to you`} className="ml-auto" />
+        ) : to === "/consultant/chat" ? (
+            <CountBadge count={chatUnread} label={`${chatUnread} unread chat messages`} className="ml-auto" />
+        ) : null;
     const TABS = NAV_ITEMS.slice(0, 4);
     const MORE = NAV_ITEMS.slice(4);
     const logout = async () => {
@@ -147,6 +156,7 @@ export default function ConsultantLayout() {
                         <span className="relative">
                             <Icon size={20} aria-hidden="true" />
                             {to === "/consultant/leads" && <CountBadge count={newLeads} label={`${newLeads} new leads assigned to you`} className="absolute -right-3 -top-2" />}
+                            {to === "/consultant/chat" && <CountBadge count={chatUnread} label={`${chatUnread} unread chat messages`} className="absolute -right-3 -top-2" />}
                         </span>
                         {label}
                     </NavLink>
@@ -161,7 +171,11 @@ export default function ConsultantLayout() {
                         MORE.some((m) => pathname.startsWith(m.to)) ? "text-action" : "text-slate-500"
                     )}
                 >
-                    <MoreHorizontal size={20} aria-hidden="true" /> More
+                    <span className="relative">
+                        <MoreHorizontal size={20} aria-hidden="true" />
+                        {MORE.some((m) => m.to === "/consultant/chat") && <CountBadge count={chatUnread} label={`${chatUnread} unread chat messages`} className="absolute -right-3 -top-2" />}
+                    </span>
+                    More
                 </button>
                 )}
             </nav>
