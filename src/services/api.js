@@ -21,6 +21,8 @@ let injectedStore = null;
 export const injectStore = (store) => {
     injectedStore = store;
 };
+/** The signed-in user's access token (in memory), for the Team Chat live connection. */
+export const getAccessToken = () => injectedStore?.getState().auth.accessToken ?? null;
 
 // Endpoints that must never trigger a refresh attempt
 const NO_REFRESH_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];

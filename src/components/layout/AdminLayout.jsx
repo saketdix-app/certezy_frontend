@@ -35,9 +35,11 @@ import {
     UsersRound,
     Mic,
     DatabaseBackup,
+    MessagesSquare,
 } from "lucide-react";
 
 import { selectUser } from "@/features/auth/authSlice";
+import { useChatUnread } from "@/lib/chatSocket";
 import { logoutUser } from "@/features/auth/authSlice";
 import { cn } from "@/lib/utils";
 import Logo from "@/components/shared/Logo";
@@ -52,7 +54,13 @@ import { usePortalTheme } from "@/lib/portalTheme";
 // The menu, grouped by job. Sub-Admins see the tabs ticked for them in Team → Permissions
 // (ADMIN_TAB_PERMS); `roles` marks tabs only those roles ever see.
 const ADMIN_NAV_GROUPS = [
-    { label: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/admin/dashboard" }] },
+    {
+        label: "Overview",
+        items: [
+            { label: "Dashboard", icon: LayoutDashboard, to: "/admin/dashboard" },
+            { label: "Team Chat", icon: MessagesSquare, to: "/admin/chat" },
+        ],
+    },
     {
         label: "CRM",
         items: [
@@ -111,6 +119,8 @@ export default function AdminLayout() {
     const [theme, setTheme] = usePortalTheme();
     const newUi = useNewUi();
     // Leads assigned to me that I haven't opened: red dot on the tab and on "Leads"
+    // Unread Team Chat messages: badge on "Team Chat"
+    const chatUnread = useChatUnread(Boolean(user));
     const newLeads = useNewLeads(["super_admin", "admin"].includes(user?.role) || Boolean(user?.permissions?.can_access_crm));
     // Two-step sign-in: settings, and a once-per-session suggestion for Super Admins without it
     const [security, setSecurity] = useState(null); // null | "settings" | "suggest"
@@ -202,6 +212,7 @@ export default function AdminLayout() {
                                                     <item.icon size={17} aria-hidden="true" />
                                                     <span>{item.label}</span>
                                                     {item.to === "/admin/leads" && <CountBadge count={newLeads} label={`${newLeads} new leads assigned to you`} className="ml-auto" />}
+                                                    {item.to === "/admin/chat" && <CountBadge count={chatUnread} label={`${chatUnread} unread chat messages`} className="ml-auto" />}
                                                 </Link>
                                             </li>
                                         );

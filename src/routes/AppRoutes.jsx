@@ -65,6 +65,7 @@ const TeamPage = lazy(() => import("@/pages/admin/TeamPage"));
 const DistributionPage = lazy(() => import("@/pages/admin/DistributionPage"));
 const CrmReportsPage = lazy(() => import("@/pages/admin/CrmReportsPage"));
 const CallRecordingsPage = lazy(() => import("@/pages/admin/CallRecordingsPage"));
+const TeamChat = lazy(() => import("@/components/chat/TeamChat"));
 const BackupsPage = lazy(() => import("@/pages/admin/BackupsPage"));
 const IntegrationsPage = lazy(() => import("@/pages/admin/IntegrationsPage"));
 const ConsultantLayout = lazy(() => import("@/pages/consultant/ConsultantLayout"));
@@ -249,6 +250,8 @@ export default function AppRoutes() {
                     <Route path="discount-links" element={<ConsultantDiscountsPage />} />
                     <Route path="course-assignments" element={<ConsultantAssignmentsPage />} />
                     <Route path="certificates" element={<ConsultantCertificatesPage />} />
+                    <Route path="chat" element={<TeamChat base="/consultant/chat" />} />
+                    <Route path="chat/:roomId" element={<TeamChat base="/consultant/chat" />} />
                 </Route>
 
                 {/* ── ADMIN ── */}
@@ -398,6 +401,8 @@ export default function AppRoutes() {
                         }
                     />
                     <Route path="contact" element={<ContactPage />} />
+                    <Route path="chat" element={<TeamChat base="/admin/chat" />} />
+                    <Route path="chat/:roomId" element={<TeamChat base="/admin/chat" />} />
                 </Route>
             </Routes>
         </Suspense>
