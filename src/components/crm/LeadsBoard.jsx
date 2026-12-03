@@ -60,6 +60,30 @@ import {
     maskPhone,
 } from "@/lib/crm";
 
+/** "3 Dec 2026, 10:42 AM" with "2h ago" under it (Added column). */
+const fmtFullDateTime = (d) =>
+    new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const agoText = (d) => {
+    const a = ageOf(d);
+    return a === "just now" ? a : `${a} ago`;
+};
+function AddedAt({ at }) {
+    if (!at) return "—";
+    return (
+        <span className="block leading-tight">
+            <span className="block text-slate-800">{fmtFullDateTime(at)}</span>
+            <span className="block text-label text-slate-500">{agoText(at)}</span>
+        </span>
+    );
+}
+
+// Order of the list: default = new LinkedIn / Meta / website leads first, then
+// transferred leads, then the rest (workflow tabs keep their own order); then
+// newest first; then oldest first.
+const nextSort = (sort) => (sort === "" ? "newest" : sort === "newest" ? "oldest" : "");
+const sortLabel = (sort, workflowTab) =>
+    sort === "oldest" ? "Oldest first" : sort === "newest" ? "Newest first" : workflowTab ? "Sort by added" : "New leads first";
+
 // ── List view: columns people can show or hide (remembered per browser) ──
 const COLUMNS = [
     { key: "phone", label: "Phone", cell: (l) => maskPhone(l.phone) || "—" },
@@ -80,7 +104,7 @@ const COLUMNS = [
     {
         key: "added",
         label: "Added",
-        cell: (l) => <span title={fmtDateTime(l.created_at)}>{ageOf(l.created_at)} ago</span>,
+        cell: (l) => <AddedAt at={l.created_at} />,
     },
     {
         key: "follow_up",
@@ -808,11 +832,11 @@ export default function LeadsBoard({ isAdmin }) {
                             <div className="ml-auto flex items-center gap-2">
                                 <button
                                     type="button"
-                                    onClick={() => resetPage(setSort)(sort === "oldest" ? "newest" : "oldest")}
+                                    onClick={() => resetPage(setSort)(nextSort(sort))}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-ui font-semibold text-slate-700 hover:border-action"
                                 >
                                     {sort === "oldest" ? <ArrowUpNarrowWide size={14} aria-hidden="true" /> : <ArrowDownWideNarrow size={14} aria-hidden="true" />}
-                                    {sort === "oldest" ? "Oldest first" : sort === "newest" || !workflowTab ? "Newest first" : "Sort by added"}
+                                    {sortLabel(sort, workflowTab)}
                                 </button>
                                 {!workflowTab && (
                                     <details className="relative">
@@ -906,7 +930,7 @@ export default function LeadsBoard({ isAdmin }) {
                                                 {c.key === "added" ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => resetPage(setSort)(sort === "oldest" ? "newest" : "oldest")}
+                                                        onClick={() => resetPage(setSort)(nextSort(sort))}
                                                         className="inline-flex items-center gap-1 uppercase hover:text-action"
                                                         aria-label="Sort by when the lead was added"
                                                     >
@@ -940,7 +964,12 @@ export default function LeadsBoard({ isAdmin }) {
                                                     <input type="checkbox" checked={selected.includes(l.id)} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`} className="h-4 w-4 accent-action" />
                                                 </td>
                                             )}
-                                            <td className="sticky left-0 max-w-[260px] border-r !border-r-slate-100 bg-inherit px-3 py-2">
+                                            <td
+                                                className={cn(
+                                                    "sticky left-0 z-[1] max-w-[260px] border-r !border-r-slate-100 px-3 py-2",
+                                                    l.payment_alert ? "bg-red-50 group-hover:bg-red-100" : selected.includes(l.id) ? "bg-action-soft" : "bg-surface group-hover:bg-action-soft"
+                                                )}
+                                            >
                                                 <span className="flex items-center gap-2.5">
                                                     <Avatar name={l.name} size={28} />
                                                     <span className="min-w-0">
@@ -955,6 +984,14 @@ export default function LeadsBoard({ isAdmin }) {
                                                             {l.is_new && <RedDot label="New lead — not opened yet" />}
                                                             <span className="truncate">{l.name}</span>
                                                         </button>
+                                                        {l.transferred_at && (
+                                                            <span
+                                                                className="inline-flex rounded bg-amber-50 px-1.5 text-label font-semibold text-amber-800"
+                                                                title={`Transferred ${fmtFullDateTime(l.transferred_at)}`}
+                                                            >
+                                                                Transferred
+                                                            </span>
+                                                        )}
                                                         {l.payment_alert && (
                                                             <span className="inline-flex items-center gap-1 text-label font-bold text-red-700">
                                                                 <AlertTriangle size={11} aria-hidden="true" /> Payment due
@@ -1176,13 +1213,9 @@ export default function LeadsBoard({ isAdmin }) {
                 )}
                 <button
                     type="button"
-                    onClick={() => resetPage(setSort)(sort === "oldest" ? "newest" : "oldest")}
+                    onClick={() => resetPage(setSort)(nextSort(sort))}
                     title="Change the order"
-                    aria-label={
-                        sort === "oldest"
-                            ? "Oldest leads first. Switch to newest first"
-                            : "Newest leads first. Switch to oldest first"
-                    }
+                    aria-label={`${sortLabel(sort, workflowTab)}. Change the order`}
                     className={cn(
                         "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-ui font-semibold",
                         sort
@@ -1195,11 +1228,7 @@ export default function LeadsBoard({ isAdmin }) {
                     ) : (
                         <ArrowDownWideNarrow size={15} aria-hidden="true" />
                     )}
-                    {sort === "oldest"
-                        ? "Oldest first"
-                        : sort === "newest" || !workflowTab
-                          ? "Newest first"
-                          : "Sort by added"}
+                    {sortLabel(sort, workflowTab)}
                 </button>
                 {isAdmin && (
                     <select
