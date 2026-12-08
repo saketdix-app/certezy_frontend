@@ -31,6 +31,7 @@ const STAGE_BAR = {
     no_response: "bg-orange-400",
     attempting_contact: "bg-indigo-400",
     in_conversation: "bg-violet-400",
+    prospect: "bg-teal-400",
     on_hold: "bg-amber-300",
     application: "bg-brand-500",
     exam_scheduled: "bg-amber-500",

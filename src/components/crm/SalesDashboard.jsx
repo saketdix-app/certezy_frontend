@@ -17,7 +17,7 @@ const ACT_TYPES = [
     ["email", "Emails"],
     ["note", "Notes"],
 ];
-const PIPE_STAGES = ["new", "attempting_contact", "in_conversation", "application", "exam_scheduled", "no_response", "on_hold"];
+const PIPE_STAGES = ["new", "attempting_contact", "in_conversation", "prospect", "application", "exam_scheduled", "no_response", "on_hold"];
 const monthLabel = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 const inr = (n) => fmtMoney(n, "INR");
 

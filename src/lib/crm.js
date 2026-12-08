@@ -10,6 +10,7 @@ export const STAGES = [
     ["new", "New Leads", "bg-sky-50 text-sky-700 border-sky-200"],
     ["attempting_contact", "Attempting Contact", "bg-indigo-50 text-indigo-700 border-indigo-200"],
     ["in_conversation", "In Conversation", "bg-violet-50 text-violet-700 border-violet-200"],
+    ["prospect", "Prospect", "bg-teal-50 text-teal-700 border-teal-200"],
     ["application", "Application", "bg-blue-50 text-blue-700 border-blue-200"],
     ["exam_scheduled", "Exam Scheduled", "bg-amber-50 text-amber-800 border-amber-200"],
     ["course_done", "Course Done", "bg-emerald-50 text-emerald-700 border-emerald-200"],
