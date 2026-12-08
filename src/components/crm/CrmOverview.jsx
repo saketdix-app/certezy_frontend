@@ -18,6 +18,7 @@ const KPIS = [
     ["follow_ups_today", "Follow-ups today"],
     ["overdue_follow_ups", "Overdue follow-ups", "text-red-600"],
     ["in_conversation", "In conversation"],
+    ["prospect", "Prospects"],
     ["applications", "Applications"],
     ["exam_scheduled", "Exam Scheduled"],
     ["enrolled_students", "Enrolled students"],
