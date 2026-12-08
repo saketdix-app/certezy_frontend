@@ -80,7 +80,6 @@ const ConsultantSalesPage = crmPage("ConsultantSalesPage");
 const ConsultantDiscountsPage = crmPage("ConsultantDiscountsPage");
 const ConsultantAssignmentsPage = crmPage("ConsultantAssignmentsPage");
 const ConsultantCertificatesPage = crmPage("ConsultantCertificatesPage");
-const AdminSalesPage = crmPage("AdminSalesPage");
 const AdminCrmDiscountsPage = crmPage("AdminCrmDiscountsPage");
 const SalesDashboardPage = lazy(() => import("@/components/crm/SalesDashboard"));
 const ContactPage = lazy(() => import("@/pages/admin/ContactPage"));
@@ -319,14 +318,8 @@ export default function AppRoutes() {
                             </ProtectedRoute>
                         }
                     />
-                    <Route
-                        path="sales"
-                        element={
-                            <ProtectedRoute allowedRoles={TEAM_MANAGER_ROLES} perm={["can_access_crm", "can_view_sales"]}>
-                                <AdminSalesPage />
-                            </ProtectedRoute>
-                        }
-                    />
+                    {/* Sales page removed: old links go to the Sales dashboard */}
+                    <Route path="sales" element={<Navigate to="/admin/sales-dashboard" replace />} />
                     <Route
                         path="sales-dashboard"
                         element={
